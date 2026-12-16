@@ -43,8 +43,16 @@ def _bars(boxes):
     return pen.glyph()
 
 
-def _prepare(boxes, params):
-    glyph = _bars(boxes)
+def _poly(points):
+    pen = TTGlyphPen(None)
+    pen.moveTo(points[0])
+    for point in points[1:]:
+        pen.lineTo(point)
+    pen.closePath()
+    return pen.glyph()
+
+
+def _prepare_glyph(glyph, params):
     contours = geometry.contours_from_glyph(glyph)
     geometry.detect_corners(contours)
     em = 2048.0
@@ -57,6 +65,10 @@ def _prepare(boxes, params):
     probe_clearance(samples, raster, em=em)
     compute_target_offsets(contours, params, em=em)
     return contours
+
+
+def _prepare(boxes, params):
+    return _prepare_glyph(_bars(boxes), params)
 
 
 def _h_offsets(contours):
@@ -144,6 +156,14 @@ def test_isolated_horizontal_is_not_a_stack():
     assert single_h
     assert _parallel_horizontal_stack(single, params, 2048.0).isdisjoint(single_h)
     assert _parallel_horizontal_stack(stacked, params, 2048.0) & stacked_h
+
+
+def test_slanted_horizontal_bar_end_is_not_a_fine_terminal():
+    params = EngineParams(target_v=142.0, ppem=384,
+                          terminal_cap_protect=True)
+    bar = _prepare_glyph(
+        _poly([(100, 300), (900, 420), (900, 470), (100, 350)]), params)
+    assert find_terminal_caps(bar, params, 2048.0) == []
 
 
 def test_gray_brake():
@@ -288,8 +308,8 @@ def test_slanted_cap_cluster():
     a = _N(0, 0)
     b = _N(40, 50)
     cap = _E(a, b, ink=20.0)
-    ca = _E(_N(500, 150), a, ink=20.0)
-    cb = _E(b, _N(540, 200), ink=20.0)
+    ca = _E(_N(500, 150), a, ink=80.0)
+    cb = _E(b, _N(540, 200), ink=80.0)
     a.incoming, a.outgoing = ca, cap
     b.incoming, b.outgoing = cap, cb
     contour = _C([a, b], [cap, ca, cb])

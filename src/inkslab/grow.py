@@ -27,6 +27,13 @@ import numpy as np
 
 from . import geometry
 
+# A short flat cut on a slanted horizontal bar can resemble a fine terminal.
+# If both continuations are horizontal and the cut is at least as long as the
+# narrower side, it is the bar end, not a 撇/捺/点/挑 cap.  Longer flat caps
+# (notably 平捺) remain terminals.
+_BAR_CAP_MAX_EM = 0.05
+_BAR_CAP_WIDTH_RATIO = 1.0
+
 
 def smoothstep(lo, hi, x):
     if hi <= lo:
@@ -308,7 +315,10 @@ def find_terminal_caps(contours, params, em=2048.0):
     * point the same way, back into the stroke (away-tangent dot > 0.30),
       which rejects a short cross-bar between opposite sides of a counter;
     * are diagonal when the cap itself is horizontal, which rejects the
-      horizontal bottom of a U-shaped counter with vertical sides.
+      horizontal bottom of a U-shaped counter with vertical sides;
+    * do not both classify as horizontal when the short cap is at least as
+      long as the narrower continuation side.  That case is the flat cut at
+      the end of a slanted horizontal (e.g. 七/毛), not a fine terminal.
 
     The cap length is capped at ``terminal_cap_em``.  That is deliberately
     larger than a dot's short cap: the flat cut at the end of a 平捺 can be
@@ -341,6 +351,12 @@ def find_terminal_caps(contours, params, em=2048.0):
                 continue
             if float(np.dot(_tangent_away(ca, a),
                             _tangent_away(cb, b))) < params.terminal_cap_dir_dot:
+                continue
+            if (_is_horizontal_edge(ca, params, em)
+                    and _is_horizontal_edge(cb, params, em)
+                    and e.length() <= _BAR_CAP_MAX_EM * em
+                    and e.length() >= _BAR_CAP_WIDTH_RATIO
+                    * min(_edge_width(ca), _edge_width(cb))):
                 continue
             if _is_horizontal_edge(e, params, em):
                 diagonal = True

@@ -125,7 +125,12 @@ horizontal; the stacked 言-bottom bars still receive the full brake.  Setting
 | `terminal_cap_diag_min` | 0.25 | Minimum x/y component for a horizontal cap's two diagonal sides. |
 
 The cap detector deliberately excludes flat horizontal bar sides and U-shaped
-counter bottoms.  Disabling both `terminal_protect` and
+counter bottoms.  It also rejects a short cap whose two continuations both
+classify as horizontal and whose length reaches the narrower side's source
+width: that is the flat cut of a slanted horizontal bar, not a fine tip.  A
+tapered tip or a long flat 平捺 cap is still accepted.
+
+Disabling both `terminal_protect` and
 `terminal_cap_protect` gives a pure target-law build, which is useful for
 ablations but not recommended for final output.
 

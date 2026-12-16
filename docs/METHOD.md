@@ -169,8 +169,13 @@ It requires:
 - a cap length at most `terminal_cap_em` (0.12 em);
 - two continuation edges, each at least `terminal_cap_continuation_em`, with
   same general direction (`terminal_cap_dir_dot`);
-- both continuations not flat (`|t_y| >= terminal_cap_min_slant`); and
-- local ink below `terminal_cap_ink_scale * terminal_ink_ratio * T_v`.
+- both continuations not flat (`|t_y| >= terminal_cap_min_slant`);
+- local ink below `terminal_cap_ink_scale * terminal_ink_ratio * T_v`; and
+- not a short flat cut of a slanted horizontal bar.  If both continuations
+  classify as horizontal and the cap is no longer than 0.05 em but at least as
+  long as the narrower continuation's source width, the detector treats it as
+  the bar end (七/毛) rather than a 撇/捺/点/挑 tip.  Tapered fine tips and long
+  flat 平捺 caps remain protected.
 
 The cap edge may be horizontal or slanted, as long as the continuation test
 passes.  For a horizontal cap, that test means the two sides are diagonal

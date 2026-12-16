@@ -18,8 +18,12 @@ versioning.
   (default `0.0`, i.e. no horizontal neighbourhood brake), so an oblique
   neighbour (e.g. the 撇 above 生's first 横 in 性) no longer thins it.
   Stacked 言-bottom bars keep the full brake.
-- Added stack-detection and isolated-bar tests; the standard test suite now
-  has 20 tests.
+- Added stack-detection and isolated-bar tests.
+- Fixed a flat-cap false positive on the left ends of slanted horizontal
+  strokes (e.g. 七, 毛): a short bar cut whose two continuations are horizontal
+  and at least as long as the narrower side is no longer frozen as a fine
+  terminal.  Tapered 撇/捺/点/挑 caps and long flat 平捺 caps remain protected.
+  The standard test suite now has 21 tests.
 
 ## [0.1.0] — 2026-12-15
 
