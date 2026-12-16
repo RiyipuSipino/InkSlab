@@ -1,0 +1,26 @@
+{
+  "family": "Example Ming SongHei",
+  "out_dir": "../build/family",
+  "members": [
+    {
+      "source": "../fonts/ExampleMing-Regular.ttf",
+      "style": "Regular",
+      "weight": 400
+    },
+    {
+      "source": "../fonts/ExampleMing-Medium.ttf",
+      "style": "Medium",
+      "weight": 500
+    },
+    {
+      "source": "../fonts/ExampleMing-SemiBold.ttf",
+      "style": "SemiBold",
+      "weight": 600
+    },
+    {
+      "source": "../fonts/ExampleMing-Bold.ttf",
+      "style": "Bold",
+      "weight": 700
+    }
+  ]
+}

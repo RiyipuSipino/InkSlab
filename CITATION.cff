@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "InkSlab: target-width emboldening for static TrueType Ming/Song typefaces"
+version: "0.2.0"
+date-released: "2026-12-15"
+authors:
+  - family-names: "Liu"
+    given-names: "Shixuan"
+    affiliation: "Independent researcher"
+repository-code: "https://github.com/RiyipuSipino/InkSlab"
+license: "MIT"
+keywords:
+  - "fonts"
+  - "typography"
+  - "Ming"
+  - "Song"
+  - "CJK"
+  - "OpenType"
+  - "emboldening"
+abstract: >-
+  InkSlab is an outline-space, direction-aware target-width emboldener for
+  static TrueType Ming/Song typefaces. It measures each contour edge, grows
+  hairlines more than stems under orientation-specific targets, brakes growth
+  with local-neighbourhood coverage and clearance guards, and protects fine terminals with two
+  geometric passes. The package includes calibration, a configurable engine,
+  audits and tests.

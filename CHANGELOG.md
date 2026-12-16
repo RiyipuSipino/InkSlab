@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes are documented here.  This project follows semantic
+versioning.
+
+## [0.2.0] — 2026-12-15
+
+- Replaced the per-edge 80th-percentile (`g80`) grey control with a
+  **local-neighbourhood coverage** metric: each boundary sample averages ink
+  coverage over a disk of radius `gray_radius_em`; an edge uses the mean of
+  its sample values.
+- Added `gray_radius_em` (default `0.08` em); removed the old `gray_q` and
+  `gray_sample_em` fields.
+- Re-calibrated the horizontal/vertical grey thresholds for the new scale
+  (`gray_h_lo/hi = 0.27/0.39`, `gray_lo/hi = 0.48/0.60`).
+- Restricted the horizontal local-coverage brake to actual parallel-bar
+  stacks.  A lone horizontal retains `gray_h_isolated_scale` of the brake
+  (default `0.0`, i.e. no horizontal neighbourhood brake), so an oblique
+  neighbour (e.g. the 撇 above 生's first 横 in 性) no longer thins it.
+  Stacked 言-bottom bars keep the full brake.
+- Added stack-detection and isolated-bar tests; the standard test suite now
+  has 20 tests.
+
+## [0.1.0] — 2026-12-15
+
+Initial public release.
+
+- Generic outline-space target-width engine extracted from the SongHei
+  research prototype.
+- Automatic target calibration from a source-family vertical median, with
+  optional fixed targets.
+- Source contours are union-normalized before measurement, so overlapping
+  production outlines are treated as their true ink union.
+- Orientation-specific vertical/horizontal/diagonal targets and a relative
+  width-gain cap.
+- Local grey brake, clearance guard, density compensation, ink-area budget and
+  collinear continuity pass.
+- Acute-terminal and flat-cap terminal protection.
+- Rounded-glyph counter validation, retry scaling and safe source fallback.
+- Upem-independent parameter space (2048 reference units), support for
+  arbitrary static TrueType upem.
+- CLI: `build`, `calibrate`, `audit`, `audit-terminals`, `specimen`,
+  `init-config`, `params`.
+- JSON configuration, complete parameter reference and method documentation.
+- Synthetic-font test suite and an open Noto Serif SC validation case.
+- MIT code license, CC BY 4.0 documentation notice and contributor/security/
+  conduct documents.
+
+### Known limitations
+
+- Static TrueType `glyf` outlines only; CFF/CFF2 and variable fonts are
+  rejected rather than silently processed.
+- Input composite glyphs are skipped and left unchanged; they are not
+  decomposed or expanded.
+- Hinting instructions are removed.
+- The advanced-tip detector is geometric, not semantic; extremely light
+  sources can still have neighbouring growth fill a narrow cleft around a
+  terminal.

@@ -1,0 +1,88 @@
+# ---------------------------------------------------------------------------
+# Font sources and generated fonts
+# ---------------------------------------------------------------------------
+# Input fonts are user-supplied and may have their own licenses.  Keep them
+# local; never commit proprietary or generated masters.  See docs/OPEN_SOURCE.md.
+fonts/
+sources/
+*.ttf
+*.otf
+*.ttc
+*.otc
+*.woff
+*.woff2
+*.eot
+*.ufo/
+*.glyphs
+*.designspace
+
+# ---------------------------------------------------------------------------
+# Local build output and research scratch space
+# ---------------------------------------------------------------------------
+out/
+build/
+dist/
+_work/
+artifacts/
+reports/
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+*.egg-info/
+*.egg
+.eggs/
+wheels/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.venv/
+venv/
+env/
+ENV/
+pip-wheel-metadata/
+*.log
+
+# ---------------------------------------------------------------------------
+# Editors, notebooks, and OS files
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Local secrets and machine-specific overrides
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.local
+*.local.json
+secrets/
+
+# ---------------------------------------------------------------------------
+# TeX auxiliary files (the final PDF is deliberately not ignored)
+# ---------------------------------------------------------------------------
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc
+*.xdv

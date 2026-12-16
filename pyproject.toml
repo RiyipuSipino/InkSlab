@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inkslab"
+version = "0.2.0"
+description = "Target-width emboldening for static TrueType Ming/Song typefaces with gray control and fine-terminal preservation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-docs.md", "NOTICE.md"]
+authors = [
+  {name = "InkSlab contributors"}
+]
+keywords = ["font", "typography", "Ming", "Song", "CJK", "emboldening", "OpenType"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Multimedia :: Graphics :: Type Setting",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+  "fonttools>=4.50",
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "skia-pathops>=0.8",
+  "Pillow>=10",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7",
+  "ruff>=0.4",
+  "build>=1.0",
+  "twine>=4.0",
+]
+docs = [
+  "matplotlib>=3.8",
+  "typst>=0.15",
+]
+
+[project.scripts]
+inkslab = "inkslab.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
