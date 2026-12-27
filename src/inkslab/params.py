@@ -107,6 +107,14 @@ class EngineParams:
     #: A horizontal cap needs diagonal continuations at least this steep.
     terminal_cap_diag_min: float = 0.25
 
+    # -- horizontal bar consistency --------------------------------------
+    #: Equalize final thickness within vertical stacks of horizontal bars.
+    bar_consistency_protect: bool = True
+    #: Minimum number of connected horizontal bars in a stack.
+    bar_consistency_min_bars: int = 4
+    #: Minimum source width ratio (narrowest/widest) for a stack to qualify.
+    bar_consistency_source_ratio: float = 0.80
+
     # -- continuity along interrupted stems ------------------------------
     continuity: float = 0.65
     continuity_gap_em: float = 0.12
@@ -144,6 +152,10 @@ class EngineParams:
             raise ValueError("gray_radius_em must be in (0, 0.25]")
         if not (0 <= self.gray_h_isolated_scale <= 1):
             raise ValueError("gray_h_isolated_scale must be in [0, 1]")
+        if not (0 < self.bar_consistency_source_ratio <= 1):
+            raise ValueError("bar_consistency_source_ratio must be in (0, 1]")
+        if self.bar_consistency_min_bars < 2:
+            raise ValueError("bar_consistency_min_bars must be >= 2")
         if not (0 <= self.clearance_q <= 100):
             raise ValueError("clearance_q must be in [0, 100]")
         if self.density_hi <= self.density_lo:

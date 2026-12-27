@@ -102,10 +102,12 @@ run uses the same local-neighbourhood coverage metric and
 parallel-stack gate as public v0.2.0, with the production calibration
 `gray_protect=0.40` / `gray_h_protect=0.50`; the public package uses
 0.35 / 0.45.  The 69-character audit sample in that run had no overlapping
-source contours; the public v0.2.0 adds a source-union normalization step for
-general fonts, while the specialized production branch used for Family A kept
-its already-merged outlines.  This distinction prevents claiming a fully
-reproducible full-family build from public files alone.
+source contours; the public v0.2.0 adds a source-union normalization step and
+a final horizontal-bar consistency pass for general fonts, while the
+specialized production branch used for Family A kept its already-merged
+outlines and did not apply the bar-consistency pass.  This distinction
+prevents claiming a fully reproducible full-family build from public files
+alone.
 
 ## Building and auditing the open benchmark
 
@@ -143,10 +145,12 @@ inkslab build NotoSerifSC-400-subset.ttf -o ab-target-only.ttf \
   --set terminal_protect=0 --set terminal_cap_protect=false
 ```
 
-Audit commands are the same as above with the corresponding source/output
-pair.  The final reports used for the validation table are not included in
-this code-only repository; running the commands writes equivalent reports to
-the working directory.
+Both ablation rows retain the default final horizontal-bar consistency pass;
+they toggle only the grey control and the terminal passes.  Audit commands are
+the same as above with the corresponding source/output pair.  The final
+reports used for the validation table are not included in this code-only
+repository; running the commands writes equivalent reports to the working
+directory.
 
 ## Measurement notes
 

@@ -23,7 +23,12 @@ versioning.
   strokes (e.g. 七, 毛): a short bar cut whose two continuations are horizontal
   and at least as long as the narrower side is no longer frozen as a fine
   terminal.  Tapered 撇/捺/点/挑 caps and long flat 平捺 caps remain protected.
-  The standard test suite now has 21 tests.
+- Added a final-thickness consistency pass for connected horizontal-bar
+  stacks of four or more bars (口/日/目/田-like enclosures), with a source-width
+  similarity requirement.  It keeps top/bottom bars from acquiring visibly
+  different final weights through local grey coverage while leaving small or
+  source-dissimilar stacks untouched.
+  The standard test suite now has 24 tests.
 
 ## [0.1.0] — 2026-12-15
 

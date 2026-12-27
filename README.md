@@ -30,6 +30,9 @@ validation uses Noto Serif SC, released under the SIL Open Font License 1.1.
   vertical/horizontal calibration and a thick-stem exemption.
 - Preserves fine terminals with two geometric detectors: an acute-node cluster
   and a flat-cap cluster that catches obtuse cap corners.
+- Equalizes the final thickness of connected four-or-more-bar stacks
+  (口/日/目/田-like enclosures) while leaving small or source-dissimilar stacks
+  alone.
 - Re-validates counters on the rounded glyph, retries with smaller offsets and
   safely falls back to the source outline if a counter still cannot be kept.
 - Scales reference-unit parameters automatically to the source `unitsPerEm`.
@@ -117,6 +120,7 @@ can be set in JSON, by CLI flags, or by `--set key=value`:
     "gray_h_isolated_scale": 0.0,
     "clearance_ratio": 0.32,
     "terminal_cap_protect": true,
+    "bar_consistency_protect": true,
     "max_retries": 8,
     "counter_fallback": true
   },
@@ -160,9 +164,9 @@ Open validation quick view (Noto Serif SC, 69-character audit):
 | wght | H/V (source → output) | area ratio |
 |---:|---:|---:|
 | 400 | 0.486 → 0.838 | 1.260 |
-| 500 | 0.398 → 0.787 | 1.275 |
+| 500 | 0.398 → 0.787 | 1.272 |
 | 700 | 0.293 → 0.607 | 1.266 |
-| 900 | 0.254 → 0.552 | 1.210 |
+| 900 | 0.254 → 0.547 | 1.210 |
 
 All four builds processed 4,654 non-empty glyphs with zero build errors, zero
 lost counters and zero advance mismatches.  Raw measurement reports are not

@@ -22,6 +22,7 @@ from fontTools.ttLib.tables import ttProgram
 from . import geometry
 from .grow import (
     apply_acute_terminal_protection,
+    apply_bar_consistency,
     apply_terminal_cap_protection,
     compute_target_offsets,
 )
@@ -130,6 +131,7 @@ def bolden_glyph(name, glyph, glyphset, params) -> GlyphResult:
         apply_continuity(contours, params, em=em)
         apply_acute_terminal_protection(contours, params, em=em)
         apply_terminal_cap_protection(contours, params, em=em)
+        apply_bar_consistency(contours, params, em=em)
 
         for e in (edge for c in contours for edge in c.edges):
             e.base_off0 = e.off0

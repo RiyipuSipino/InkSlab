@@ -400,6 +400,164 @@ def apply_terminal_cap_protection(contours, params, em=2048.0):
     return caps
 
 
+def _horizontal_bar_stacks(contours, params, em):
+    """Group horizontal bars into vertical stacks with the same enclosure.
+
+    A bar is a pair of opposite horizontal sides that bound a local ink band.
+    Bars are connected through vertical edges that touch their ends, so a
+    stack is a closed 口/日/目/田-like component rather than an arbitrary
+    collection of parallel strokes.  Only stacks meeting the configured bar
+    count and source-width ratio are returned.
+    """
+    items = []
+    for c in contours:
+        for e in c.edges:
+            if not e.samples or e.length() < 0.05 * em:
+                continue
+            if not _is_horizontal_edge(e, params, em):
+                continue
+            if abs(float(e.tangent(0.5)[1])) >= 0.30:
+                continue
+            a, b = e.start.pos, e.end.pos
+            nrm = float(np.mean([float(s.normal[1]) for s in e.samples]))
+            items.append((e, min(float(a[0]), float(b[0])),
+                          max(float(a[0]), float(b[0])),
+                          0.5 * (float(a[1]) + float(b[1])), nrm))
+
+    bars = []
+    used = set()
+    for i, (e, x0, x1, y, ny) in enumerate(items):
+        if i in used:
+            continue
+        best = None
+        for j, (_f, u0, u1, v, my) in enumerate(items):
+            if j <= i or j in used or ny * my > -0.5:
+                continue
+            sep = abs(y - v)
+            if sep < 0.01 * em or sep > 0.07 * em:
+                continue
+            overlap = min(x1, u1) - max(x0, u0)
+            if overlap < 0.5 * min(x1 - x0, u1 - u0):
+                continue
+            if best is None or sep < best[0]:
+                best = (sep, j)
+        if best is None:
+            continue
+        j = best[1]
+        f, u0, u1, v, my = items[j]
+        used.add(i)
+        used.add(j)
+        y0, y1 = sorted((y, v))
+        bars.append({"edges": (e, f), "x0": min(x0, u0),
+                     "x1": max(x1, u1), "y0": y0, "y1": y1,
+                     "width": y1 - y0})
+
+    if len(bars) < params.bar_consistency_min_bars:
+        return []
+
+    verticals = []
+    for c in contours:
+        for e in c.edges:
+            if not e.samples or e.length() < 0.05 * em:
+                continue
+            if abs(float(e.tangent(0.5)[1])) < 0.8:
+                continue
+            a, b = e.start.pos, e.end.pos
+            y0, y1 = sorted((float(a[1]), float(b[1])))
+            verticals.append((0.5 * (float(a[0]) + float(b[0])), y0, y1))
+
+    parent = list(range(len(bars)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(i, j):
+        pi, pj = find(i), find(j)
+        if pi != pj:
+            parent[pj] = pi
+
+    tol = 0.03 * em
+    for vx, vy0, vy1 in verticals:
+        touched = []
+        for i, bar in enumerate(bars):
+            if (abs(vx - bar["x0"]) > tol
+                    and abs(vx - bar["x1"]) > tol):
+                continue
+            if min(vy1, bar["y1"]) + tol < max(vy0, bar["y0"]):
+                continue
+            touched.append(i)
+        for i in touched:
+            for j in touched:
+                if i < j:
+                    union(i, j)
+
+    groups = {}
+    for i in range(len(bars)):
+        groups.setdefault(find(i), []).append(bars[i])
+    out = []
+    for group in groups.values():
+        if len(group) < params.bar_consistency_min_bars:
+            continue
+        widths = [bar["width"] for bar in group]
+        if min(widths) / max(widths) < params.bar_consistency_source_ratio:
+            continue
+        out.append(group)
+    return out
+
+
+def apply_bar_consistency(contours, params, em=2048.0):
+    """Equalize final thickness within qualified horizontal-bar stacks.
+
+    A SongHei wants the horizontal strokes of a 口/日/目/田-like enclosure to
+    read at one weight.  Local grey coverage, however, is higher on the side
+    facing a dense neighbour, so the top and bottom bars can acquire different
+    final thicknesses.  This pass leaves source-width differences to the
+    target law, then moves the final estimated thickness of every bar in a
+    qualified stack toward the stack mean.  Stacks with fewer than
+    ``bar_consistency_min_bars`` bars, or whose source widths are too unequal,
+    are left alone.  The pass is transactional: if the trial offsets change
+    the cleaned counter count, the offsets are restored.
+    """
+    if not params.bar_consistency_protect:
+        return []
+    limit = max(params.max_offset_em * em, 1.0)
+    groups = _horizontal_bar_stacks(contours, params, em)
+    if not groups:
+        return []
+
+    def holes():
+        new_contours = geometry.offset_contours(contours, limit=limit)
+        return geometry.path_hole_count(
+            geometry.clean_path(geometry.contours_to_path(new_contours)))
+
+    before_holes = holes()
+    saved = [(edge, edge.off0, edge.off1)
+             for group in groups for bar in group
+             for edge in bar["edges"]]
+
+    def mean_off(edge):
+        return 0.5 * (float(edge.off0) + float(edge.off1))
+
+    for group in groups:
+        widths = [bar["width"] + mean_off(bar["edges"][0])
+                  + mean_off(bar["edges"][1]) for bar in group]
+        target = float(np.mean(widths))
+        for bar, width in zip(group, widths, strict=True):
+            delta = 0.5 * (target - width)
+            for edge in bar["edges"]:
+                edge.off0 = float(np.clip(edge.off0 + delta, 0.0, limit))
+                edge.off1 = float(np.clip(edge.off1 + delta, 0.0, limit))
+
+    if holes() != before_holes:
+        for edge, off0, off1 in saved:
+            edge.off0, edge.off1 = off0, off1
+        return []
+    return groups
+
+
 def complexity_factor(contours, params, em):
     n = count_horizontal_edges(contours, em, params.density_min_len_em,
                                params)

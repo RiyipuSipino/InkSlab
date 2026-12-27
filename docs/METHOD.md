@@ -187,6 +187,20 @@ corner angle.
 When a cap is accepted, both cap endpoints and both adjacent continuation
 endpoints are frozen.  The two continuation bodies remain free to grow.
 
+### 5.3 Horizontal bar consistency
+
+Even when the source top and bottom bars of a 口/日/目/田-like enclosure are
+similar, the target law and grey control can leave them at visibly different
+final thicknesses.  After terminal protection, the engine groups strict
+horizontal bars into vertical stacks connected through vertical side edges.
+For stacks with at least `bar_consistency_min_bars` bars whose source widths
+have a narrowest/widest ratio of at least `bar_consistency_source_ratio`, the
+estimated final thickness of every bar in the stack is moved toward the stack
+mean by adjusting both side offsets.  The estimated thickness is the source
+gap plus the mean offset of the two side edges.  Smaller stacks and stacks with
+too-different source bars are left alone.  This is a final-width pass, not a
+claim that the source bars were equal.
+
 ## 6. Continuity and geometry
 
 Crossing strokes split a straight stem into collinear pieces.  A continuity

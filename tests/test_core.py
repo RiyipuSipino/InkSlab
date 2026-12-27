@@ -8,9 +8,11 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from inkslab import geometry
 from inkslab.grow import (
     _edge_gray_factor,
+    _horizontal_bar_stacks,
     _is_horizontal_edge,
     _parallel_horizontal_stack,
     apply_acute_terminal_protection,
+    apply_bar_consistency,
     apply_terminal_cap_protection,
     complexity_factor,
     compute_target_offsets,
@@ -164,6 +166,57 @@ def test_slanted_horizontal_bar_end_is_not_a_fine_terminal():
     bar = _prepare_glyph(
         _poly([(100, 300), (900, 420), (900, 470), (100, 350)]), params)
     assert find_terminal_caps(bar, params, 2048.0) == []
+
+
+def _bar_stack_boxes(widths):
+    boxes = []
+    y = 100
+    for width in widths:
+        boxes.append((100, y, 800, y + width))
+        y += width + 140
+    boxes.append((100, 100, 160, y - 140))
+    boxes.append((740, 100, 800, y - 140))
+    return boxes
+
+
+def _bar_stack_widths(contours, params):
+    groups = _horizontal_bar_stacks(contours, params, 2048.0)
+    assert len(groups) == 1
+    out = []
+    for bar in groups[0]:
+        out.append(bar["width"]
+                   + 0.5 * (bar["edges"][0].off0 + bar["edges"][0].off1)
+                   + 0.5 * (bar["edges"][1].off0 + bar["edges"][1].off1))
+    return out
+
+
+def test_bar_consistency_equalizes_four_bar_stack():
+    params = EngineParams(target_v=142.0, ppem=384)
+    contours = _prepare(_bar_stack_boxes([60, 60, 60, 60]), params)
+    before = _bar_stack_widths(contours, params)
+    assert max(before) - min(before) > 0.5
+    apply_bar_consistency(contours, params, 2048.0)
+    after = _bar_stack_widths(contours, params)
+    assert max(after) - min(after) < 0.01
+
+
+def test_bar_consistency_preserves_stack_counters():
+    params = EngineParams(target_v=142.0, ppem=384)
+    contours = _prepare(_bar_stack_boxes([60, 60, 60, 60]), params)
+    before = geometry.path_hole_count(
+        geometry.clean_path(geometry.contours_to_path(contours)))
+    apply_bar_consistency(contours, params, 2048.0)
+    after = geometry.path_hole_count(
+        geometry.clean_path(geometry.contours_to_path(contours)))
+    assert after == before
+
+
+def test_bar_consistency_requires_four_bars_and_similar_sources():
+    params = EngineParams(target_v=142.0, ppem=384)
+    three = _prepare(_bar_stack_boxes([60, 60, 60]), params)
+    assert _horizontal_bar_stacks(three, params, 2048.0) == []
+    mixed = _prepare(_bar_stack_boxes([60, 60, 60, 40]), params)
+    assert _horizontal_bar_stacks(mixed, params, 2048.0) == []
 
 
 def test_gray_brake():

@@ -134,6 +134,20 @@ Disabling both `terminal_protect` and
 `terminal_cap_protect` gives a pure target-law build, which is useful for
 ablations but not recommended for final output.
 
+### Horizontal bar consistency
+
+| Field | Default | Meaning |
+|---|---:|---|
+| `bar_consistency_protect` | true | Enable the final-thickness equalization pass. |
+| `bar_consistency_min_bars` | 4 | Minimum connected horizontal bars in a qualifying stack. |
+| `bar_consistency_source_ratio` | 0.80 | Minimum narrowest/widest source-width ratio for a stack. |
+
+The pass operates after the terminal protection.  It finds strict horizontal
+bars connected through vertical side edges, keeps stacks with enough similar
+source bars, and moves their estimated final thicknesses toward the stack
+mean.  Two- and three-bar compositions and stacks whose source bars differ by
+more than the ratio are left unchanged.
+
 ### Continuity, raster and retries
 
 | Field | Default | Meaning |
