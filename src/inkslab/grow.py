@@ -425,6 +425,36 @@ def apply_terminal_cap_protection(contours, params, em=2048.0):
     return caps
 
 
+def _merge_collinear_verticals(verticals, em, gap_tol):
+    """Join nearly collinear vertical edge segments across tiny seams.
+
+    Overlapping source components can leave a small geometric break in one
+    vertical side even when the raster ink is continuous.  Bar stacks are
+    connected through those sides, so bridge only near-collinear segments
+    separated by no more than ``gap_tol``.
+    """
+    merged = []
+    x_tol = 0.01 * em
+    for vx, vy0, vy1 in verticals:
+        current = [float(vx), float(vy0), float(vy1)]
+        changed = True
+        while changed:
+            changed = False
+            for i, (ox, oy0, oy1) in enumerate(merged):
+                if abs(current[0] - ox) > x_tol:
+                    continue
+                if current[2] + gap_tol < oy0 or oy1 + gap_tol < current[1]:
+                    continue
+                current[0] = 0.5 * (current[0] + ox)
+                current[1] = min(current[1], oy0)
+                current[2] = max(current[2], oy1)
+                merged.pop(i)
+                changed = True
+                break
+        merged.append(tuple(current))
+    return merged
+
+
 def _horizontal_bar_stacks(contours, params, em):
     """Group horizontal bars into vertical stacks with the same enclosure.
 
@@ -505,6 +535,7 @@ def _horizontal_bar_stacks(contours, params, em):
             parent[pj] = pi
 
     tol = 0.03 * em
+    verticals = _merge_collinear_verticals(verticals, em, tol)
     for vx, vy0, vy1 in verticals:
         touched = []
         for i, bar in enumerate(bars):

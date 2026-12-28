@@ -196,6 +196,10 @@ Even when the source top and bottom bars of a 口/日/目/田-like enclosure are
 similar, the target law and grey control can leave them at visibly different
 final thicknesses.  After terminal protection, the engine groups strict
 horizontal bars into vertical stacks connected through vertical side edges.
+Nearly collinear vertical side segments separated by a tiny seam are first
+stitched together: overlapping source contours can leave a geometric break
+while the raster ink remains continuous (the 3.100 Bold/SemiBold 黑 upper
+box right side is one example).
 For stacks with at least `bar_consistency_min_bars` bars whose source widths
 have a narrowest/widest ratio of at least `bar_consistency_source_ratio`, the
 estimated final thickness of every bar in the stack is moved toward the stack

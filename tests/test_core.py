@@ -219,6 +219,24 @@ def test_bar_consistency_requires_four_bars_and_similar_sources():
     assert _horizontal_bar_stacks(mixed, params, 2048.0) == []
 
 
+def test_split_vertical_side_keeps_bar_stack_connected():
+    """A small seam in an overlapping side must not split a 5-bar stack."""
+    params = EngineParams(target_v=142.0, ppem=384)
+    boxes = [
+        (100, 700, 800, 760),
+        (100, 400, 450, 460),
+        (500, 400, 800, 460),
+        (100, 100, 450, 160),
+        (500, 100, 800, 160),
+        (100, 100, 160, 760),
+        (740, 100, 800, 500),
+        (740, 525, 800, 760),
+    ]
+    contours = _prepare(boxes, params)
+    groups = _horizontal_bar_stacks(contours, params, 2048.0)
+    assert [len(group) for group in groups] == [5]
+
+
 def test_gray_brake():
     params = EngineParams(
         k=65.0,

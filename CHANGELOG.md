@@ -32,7 +32,10 @@ versioning.
   shallow top edge is classified as horizontal (e.g. 袁, 处).  Both sides must
   be long, the diagonal not near-vertical, and both local inks low; a normal
   horizontal-bar end with a short vertical cap stays unprotected.
-  The standard test suite now has 26 tests.
+- Stitch nearly collinear vertical side segments across tiny seams before
+  building horizontal-bar stacks, so overlapping source contours do not turn
+  a 5-bar 黑 stack into separate 3+2 groups (e.g. 3.100 Bold/SemiBold).
+  The standard test suite now has 27 tests.
 
 ## [0.1.0] — 2026-12-15
 
@@ -56,7 +59,8 @@ Initial public release.
   `init-config`, `params`.
 - JSON configuration, complete parameter reference and method documentation.
 - Synthetic-font test suite and an open Noto Serif SC validation case.
-- MIT code license, CC BY 4.0 documentation notice and contributor/security/
+- Initial Chinese manuscript with English abstract under `paper/`.
+- MIT code license, CC BY 4.0 manuscript notice and contributor/security/
   conduct documents.
 
 ### Known limitations
