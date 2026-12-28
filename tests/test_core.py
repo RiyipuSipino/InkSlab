@@ -325,6 +325,37 @@ def test_acute_terminal_keeps_horizontal():
     assert horiz.off0 == 40.0 and horiz.off1 == 40.0
 
 
+def test_one_horizontal_side_na_tip_is_protected():
+    """A 捺 tip may have one shallow side classified as horizontal."""
+    tip = _N(0, 0)
+    left = _N(-700, 0)
+    below = _N(-350, -700)
+    shallow = _E(left, tip, ink=20.0)
+    diagonal = _E(tip, below, ink=20.0)
+    tip.incoming, tip.outgoing = shallow, diagonal
+    left.outgoing = shallow
+    below.incoming = diagonal
+    apply_acute_terminal_protection(
+        [_C([left, tip, below], [shallow, diagonal])], _terminal_params())
+    assert shallow.off1 == 0.0 and diagonal.off0 == 0.0
+    assert shallow.off0 == 40.0 and diagonal.off1 == 40.0
+
+
+def test_normal_horizontal_bar_end_is_not_na_tip():
+    """A horizontal bar end with a long vertical cap remains unprotected."""
+    tip = _N(0, 0)
+    left = _N(-700, 0)
+    below = _N(0, -700)
+    shallow = _E(left, tip, ink=20.0)
+    vertical = _E(tip, below, ink=20.0)
+    tip.incoming, tip.outgoing = shallow, vertical
+    left.outgoing = shallow
+    below.incoming = vertical
+    apply_acute_terminal_protection(
+        [_C([left, tip, below], [shallow, vertical])], _terminal_params())
+    assert shallow.off1 == 40.0 and vertical.off0 == 40.0
+
+
 def test_flat_cap_cluster():
     """A flat cap with obtuse corners must still be detected."""
     a = _N(0, 0)

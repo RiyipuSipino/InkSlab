@@ -28,7 +28,11 @@ versioning.
   similarity requirement.  It keeps top/bottom bars from acquiring visibly
   different final weights through local grey coverage while leaving small or
   source-dissimilar stacks untouched.
-  The standard test suite now has 24 tests.
+- Added one-horizontal-side fine-wedge protection for 捺/平捺 tips whose
+  shallow top edge is classified as horizontal (e.g. 袁, 处).  Both sides must
+  be long, the diagonal not near-vertical, and both local inks low; a normal
+  horizontal-bar end with a short vertical cap stays unprotected.
+  The standard test suite now has 26 tests.
 
 ## [0.1.0] — 2026-12-15
 

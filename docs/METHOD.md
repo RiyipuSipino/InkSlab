@@ -147,12 +147,15 @@ topology.
 
 A node is an acute terminal if:
 
-1. both incident edges are non-horizontal;
+1. at least one incident edge is non-horizontal;
 2. the direction dot away from the tip is at least `terminal_dot` (0 by
    default);
-3. the node is short and the local ink is below
-   `terminal_ink_ratio * T_v`; and
-4. an incident short detail edge is below `terminal_short_edge_em`.
+3. the node's local ink is below `terminal_ink_ratio * T_v`; and
+4. if exactly one incident edge is horizontal, both incident edges must be
+   longer than `terminal_short_edge_em`, the diagonal must have
+   `terminal_cap_min_slant <= |t_y| <= 0.95`, and both local inks must be
+   below the threshold.  This protects 袁/处-like 捺 tips without freezing the
+   short vertical cap of an ordinary horizontal bar end.
 
 The cluster has a second chance: sufficiently short non-horizontal detail
 edges with low ink are frozen, and short caps adjacent to an acute node are

@@ -197,8 +197,11 @@ def apply_acute_terminal_protection(contours, params, em=2048.0):
 
     The test is geometric and name-free:
 
-    * both incident edges are non-horizontal (horizontal terminals are
-      excluded, so 横画 ends keep their full growth);
+    * at least one incident edge is non-horizontal.  If exactly one side is
+      horizontal, both sides must be longer than ``terminal_short_edge_em``,
+      the other side must not be near-vertical, and both local inks must be
+      low.  This covers a 捺/平捺 tip with a long shallow top edge while
+      rejecting the short vertical cap of a normal horizontal bar end;
     * the two tangents *away* from the node point into the stroke (positive
       dot).  At a smooth mid-side node they point in opposite directions
       (dot ~ -1), so the pass does not touch the body;
@@ -222,9 +225,28 @@ def apply_acute_terminal_protection(contours, params, em=2048.0):
                 continue
             ta = a.tangent_end()
             tb = b.tangent_start()
-            if (_is_horizontal_edge(a, params, em)
-                    or _is_horizontal_edge(b, params, em)):
+            ha = _is_horizontal_edge(a, params, em)
+            hb = _is_horizontal_edge(b, params, em)
+            if ha and hb:
                 continue
+            one_horizontal = ha or hb
+            if one_horizontal:
+                # A 捺/平捺 tip often consists of one long shallow edge
+                # (classified as horizontal) and one long diagonal edge.
+                # Protect that fine wedge too.  Require both sides to be
+                # long, the diagonal not near-vertical, and both local inks
+                # low.  This rejects a normal horizontal-bar end, whose cap
+                # side is short.
+                non_horizontal = b if ha else a
+                t_non = (non_horizontal.tangent_start()
+                         if non_horizontal.start is n
+                         else non_horizontal.tangent_end())
+                ty = abs(float(t_non[1]))
+                if ty < params.terminal_cap_min_slant or ty > 0.95:
+                    continue
+                if (a.length() < params.terminal_short_edge_em * em
+                        or b.length() < params.terminal_short_edge_em * em):
+                    continue
             # Tangents pointing away from the node.
             va = -ta
             vb = tb
@@ -232,7 +254,10 @@ def apply_acute_terminal_protection(contours, params, em=2048.0):
                 continue
             ia = a.samples[-1].ink if a.samples else 0.0
             ib = b.samples[0].ink if b.samples else 0.0
-            if min(float(ia), float(ib)) > limit:
+            if one_horizontal:
+                if max(float(ia), float(ib)) > limit:
+                    continue
+            elif min(float(ia), float(ib)) > limit:
                 continue
             protected.add(id(n))
             factor = max(0.0, 1.0 - protect)

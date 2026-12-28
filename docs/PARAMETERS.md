@@ -115,7 +115,7 @@ horizontal; the stacked 言-bottom bars still receive the full brake.  Setting
 | `terminal_ink_ratio` | 0.55 | Terminal ink threshold as a fraction of the vertical target. |
 | `terminal_dot` | 0.0 | Minimum away-tangent dot for an acute terminal. |
 | `terminal_short_em` | 0.06 | Maximum short-cap length linked to an acute tip. |
-| `terminal_short_edge_em` | 0.12 | Maximum length of a short non-horizontal detail edge. |
+| `terminal_short_edge_em` | 0.12 | Maximum length of a short non-horizontal detail edge; also the minimum side length for a one-horizontal 捺 wedge. |
 | `terminal_cap_protect` | true | Enable the independent flat-cap detector. |
 | `terminal_cap_em` | 0.12 | Maximum cap length; covers short dot caps and longer flat cuts. |
 | `terminal_cap_continuation_em` | 0.15 | Minimum length of each continuation edge. |
@@ -123,6 +123,13 @@ horizontal; the stacked 言-bottom bars still receive the full brake.  Setting
 | `terminal_cap_ink_scale` | 0.85 | Multiplier on `terminal_ink_ratio` for cap detection. |
 | `terminal_cap_min_slant` | 0.10 | Both continuations must have at least this `|t_y|`. |
 | `terminal_cap_diag_min` | 0.25 | Minimum x/y component for a horizontal cap's two diagonal sides. |
+
+A fine 捺/平捺 tip may have one incident edge classified as horizontal and one
+long diagonal edge.  When exactly one side is horizontal, both sides must be
+longer than `terminal_short_edge_em`, the diagonal must have
+`terminal_cap_min_slant <= |t_y| <= 0.95`, and both local inks must be below
+the terminal threshold.  This protects long 袁/处 捺 tips without freezing the
+short vertical cap of a normal horizontal bar end.
 
 The cap detector deliberately excludes flat horizontal bar sides and U-shaped
 counter bottoms.  It also rejects a short cap whose two continuations both
