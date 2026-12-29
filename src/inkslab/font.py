@@ -7,9 +7,11 @@ original bytecode points at the old outlines.
 
 from __future__ import annotations
 
-import multiprocessing as mp
 import os
 import time
+from collections import deque
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import asdict, dataclass, field, replace
 
 from fontTools.ttLib import TTFont
@@ -69,6 +71,7 @@ class FontStats:
     seconds: float = 0.0
     error_samples: list = field(default_factory=list)
     source_upem: float = REFERENCE_UPEM
+    worker_crashes: int = 0
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -80,6 +83,16 @@ _WORKER = {}
 def _init_worker(path, params_dict):
     _WORKER["font"] = TTFont(path, lazy=True)
     _WORKER["params"] = EngineParams(**params_dict)
+
+
+def _close_worker():
+    font = _WORKER.pop("font", None)
+    if font is not None:
+        try:
+            font.close()
+        except Exception:
+            pass
+    _WORKER.clear()
 
 
 def _process_batch(names):
@@ -98,6 +111,147 @@ def _process_batch(names):
             out.append((name, None, f"{type(exc).__name__}: {exc}",
                         0.0, 0.0, 0, 0, 0, 0, False, False))
     return out
+
+
+_MAX_WORKER_RETRIES = 2
+
+
+def _iter_batch_results(batches, src, params_dict, jobs, stats):
+    """Yield results for every batch, surviving worker-process crashes.
+
+    A native crash inside a worker (a buggy third-party DLL injected into
+    ``python.exe``, or memory/pagefile exhaustion) kills the process.
+    ``multiprocessing.Pool`` then blocks forever waiting for that batch, so a
+    long build looks frozen at its last progress line.
+    ``ProcessPoolExecutor`` reports the loss as ``BrokenProcessPool``:
+    recreate the pool with fewer workers and retry the unfinished batches,
+    and run a batch in this process after repeated failures, so the build
+    either finishes or fails loudly instead of hanging.
+    """
+    if jobs <= 1:
+        _init_worker(src, params_dict)
+        try:
+            for batch in batches:
+                yield _process_batch(batch)
+        finally:
+            _close_worker()
+        return
+
+    worker_limit = jobs
+
+    def warn(requeued):
+        stats.worker_crashes += 1
+        print(f"  warning: a worker process died (native crash or out of "
+              f"memory/pagefile); reducing to {worker_limit} worker(s) and "
+              f"retrying {requeued} unfinished batch(es).  The traceback "
+              f"above or the Windows Application event log names the "
+              f"failing module.", flush=True)
+
+    attempts = [0] * len(batches)
+    pending = deque(range(len(batches)))
+    serial: list[int] = []
+    in_flight = {}  # future -> batch index
+    executor = None
+    startup_failures = 0
+    completed_any = False
+
+    def retry_or_serial(idx):
+        if attempts[idx] >= _MAX_WORKER_RETRIES:
+            serial.append(idx)
+        else:
+            pending.append(idx)
+
+    def reduce_workers():
+        nonlocal worker_limit
+        worker_limit = max(1, worker_limit // 2)
+
+    try:
+        while pending or in_flight or serial:
+            if executor is None and pending:
+                executor = ProcessPoolExecutor(
+                    max_workers=worker_limit, initializer=_init_worker,
+                    initargs=(src, params_dict))
+
+            # Keep at most one batch per worker in flight, so a worker crash
+            # requeues only a handful of batches.
+            while (executor is not None and pending
+                   and len(in_flight) < worker_limit):
+                idx = pending.popleft()
+                if attempts[idx] >= _MAX_WORKER_RETRIES:
+                    serial.append(idx)
+                    continue
+                try:
+                    future = executor.submit(_process_batch, batches[idx])
+                except BrokenProcessPool:
+                    startup = not in_flight
+                    attempts[idx] += 1
+                    retry_or_serial(idx)
+                    requeued = 1 + len(in_flight)
+                    for other, other_idx in in_flight.items():
+                        other.cancel()
+                        attempts[other_idx] += 1
+                        retry_or_serial(other_idx)
+                    in_flight.clear()
+                    executor.shutdown(wait=False, cancel_futures=True)
+                    executor = None
+                    reduce_workers()
+                    warn(requeued)
+                    if startup:
+                        startup_failures += 1
+                        if startup_failures >= _MAX_WORKER_RETRIES:
+                            serial.extend(pending)
+                            pending.clear()
+                    break
+                in_flight[future] = idx
+                startup_failures = 0
+
+            if in_flight:
+                done, _ = wait(tuple(in_flight), return_when=FIRST_COMPLETED)
+                broken = 0
+                for future in done:
+                    idx = in_flight.pop(future)
+                    try:
+                        result = future.result()
+                    except BrokenProcessPool:
+                        attempts[idx] += 1
+                        retry_or_serial(idx)
+                        broken += 1
+                    else:
+                        completed_any = True
+                        yield result
+                if broken:
+                    requeued = broken + len(in_flight)
+                    for future, idx in list(in_flight.items()):
+                        future.cancel()
+                        attempts[idx] += 1
+                        retry_or_serial(idx)
+                    in_flight.clear()
+                    executor.shutdown(wait=False, cancel_futures=True)
+                    executor = None
+                    reduce_workers()
+                    warn(requeued)
+                    if not completed_any:
+                        startup_failures += 1
+                        if startup_failures >= _MAX_WORKER_RETRIES:
+                            serial.extend(pending)
+                            pending.clear()
+                continue
+
+            if serial:
+                if executor is not None:
+                    executor.shutdown(wait=False, cancel_futures=True)
+                    executor = None
+                _init_worker(src, params_dict)
+                try:
+                    while serial:
+                        yield _process_batch(batches[serial.pop(0)])
+                finally:
+                    _close_worker()
+    finally:
+        if executor is not None:
+            executor.shutdown(wait=False, cancel_futures=True)
+        if _WORKER:
+            _close_worker()
 
 
 def build_font(src: str, dst: str, params: EngineParams, *, jobs: int = 1,
@@ -151,14 +305,8 @@ def build_font(src: str, dst: str, params: EngineParams, *, jobs: int = 1,
     chunk = 400
     batches = [todo[i:i + chunk] for i in range(0, len(todo), chunk)]
 
-    if jobs <= 1:
-        _init_worker(src, asdict(scaled))
-        results_iter = map(_process_batch, batches)
-        pool = None
-    else:
-        pool = mp.Pool(processes=jobs, initializer=_init_worker,
-                       initargs=(src, asdict(scaled)))
-        results_iter = pool.imap(_process_batch, batches)
+    results_iter = _iter_batch_results(batches, src, asdict(scaled), jobs,
+                                       stats)
 
     done = 0
     t_start = time.perf_counter()
@@ -187,16 +335,6 @@ def build_font(src: str, dst: str, params: EngineParams, *, jobs: int = 1,
             print(f"  {done}/{len(todo)} glyphs  {rate:.1f}/s  "
                   f"elapsed {elapsed / 60:.1f} min  eta {eta / 60:.1f} min",
                   flush=True)
-
-    if pool is not None:
-        pool.close()
-        pool.join()
-    else:
-        try:
-            _WORKER["font"].close()
-        except Exception:
-            pass
-        _WORKER.clear()
 
     stats.processed = done
     stats.errors = len(errors)

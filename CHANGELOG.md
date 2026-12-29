@@ -36,6 +36,12 @@ versioning.
   building horizontal-bar stacks, so overlapping source contours do not turn
   a 5-bar 黑 stack into separate 3+2 groups (e.g. 3.100 Bold/SemiBold).
   The standard test suite now has 27 tests.
+- Parallel builds now default each worker to one BLAS/OpenMP thread and halve
+  the worker count when a worker process dies, retrying its unfinished batches
+  and falling back to serial execution if crashes continue.  This prevents
+  high `--jobs` values from exhausting the Windows page file through
+  per-worker OpenBLAS thread buffers, and replaces the old pool wait that
+  could hang a build after a native worker crash.
 
 ## [0.1.0] — 2026-12-15
 

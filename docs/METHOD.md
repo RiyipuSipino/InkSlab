@@ -246,4 +246,9 @@ a finished retail release.  Composite glyphs and CFF/CFF2 outlines are not
 processed.  Variable fonts must first be instantiated to static masters.
 
 The engine is deterministic given the source, parameters, and package version.
-The only runtime performance control is the worker process count.
+The only runtime performance control is the worker process count (`--jobs`).
+Each worker runs NumPy/SciPy with one BLAS/OpenMP thread, so parallel builds
+do not spend a gigabyte of committed memory per process on thread buffers.
+If a worker process dies, the build halves the worker count, retries the
+unfinished batches, and eventually falls back to serial execution instead of
+waiting forever for the lost worker.
