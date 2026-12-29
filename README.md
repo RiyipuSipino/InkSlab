@@ -41,7 +41,7 @@ validation uses Noto Serif SC, released under the SIL Open Font License 1.1.
 
 ## Scope and status
 
-- Version 0.2.0 is a research/engineering release, not a retail font pipeline.
+- Version 0.3.0 is a research/engineering release, not a retail font pipeline.
 - The accompanying manuscript and its source/data files are intentionally not
   included in this repository.
 - Input: static TrueType `glyf` outlines. CFF/CFF2 and variable fonts are

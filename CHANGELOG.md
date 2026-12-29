@@ -3,6 +3,34 @@
 All notable changes are documented here.  This project follows semantic
 versioning.
 
+## [0.3.0] — 2026-12-30
+
+- Fixed a flat-cap false positive on the left ends of slanted horizontal
+  strokes (e.g. 七, 毛): a short bar cut whose two continuations are horizontal
+  and at least as long as the narrower side is no longer frozen as a fine
+  terminal.  Tapered 撇/捺/点/挑 caps and long flat 平捺 caps remain protected.
+- Added a final-thickness consistency pass for connected horizontal-bar
+  stacks of four or more bars (口/日/目/田-like enclosures), with a source-width
+  similarity requirement.  It keeps top/bottom bars from acquiring visibly
+  different final weights through local grey coverage while leaving small or
+  source-dissimilar stacks untouched.  Controlled by `bar_consistency_protect`,
+  `bar_consistency_min_bars` and `bar_consistency_source_ratio`.
+- Added one-horizontal-side fine-wedge protection for 捺/平捺 tips whose
+  shallow top edge is classified as horizontal (e.g. 袁, 处).  Both sides must
+  be long, the diagonal not near-vertical, and both local inks low; a normal
+  horizontal-bar end with a short vertical cap stays unprotected.
+- Stitch nearly collinear vertical side segments across tiny seams before
+  building horizontal-bar stacks, so overlapping source contours do not turn
+  a 5-bar 黑 stack into separate 3+2 groups (e.g. 3.100 Bold/SemiBold).
+- Parallel builds now default each worker to one BLAS/OpenMP thread and halve
+  the worker count when a worker process dies, retrying its unfinished batches
+  and falling back to serial execution if crashes continue.  This prevents
+  high `--jobs` values from exhausting the Windows page file through
+  per-worker OpenBLAS thread buffers, and replaces the old pool wait that
+  could hang a build after a native worker crash.
+- Extended the standard test suite from 20 to 31 tests, including worker-crash
+  retry, concurrency back-off and single-thread BLAS checks.
+
 ## [0.2.0] — 2026-12-15
 
 - Replaced the per-edge 80th-percentile (`g80`) grey control with a
@@ -18,30 +46,8 @@ versioning.
   (default `0.0`, i.e. no horizontal neighbourhood brake), so an oblique
   neighbour (e.g. the 撇 above 生's first 横 in 性) no longer thins it.
   Stacked 言-bottom bars keep the full brake.
-- Added stack-detection and isolated-bar tests.
-- Fixed a flat-cap false positive on the left ends of slanted horizontal
-  strokes (e.g. 七, 毛): a short bar cut whose two continuations are horizontal
-  and at least as long as the narrower side is no longer frozen as a fine
-  terminal.  Tapered 撇/捺/点/挑 caps and long flat 平捺 caps remain protected.
-- Added a final-thickness consistency pass for connected horizontal-bar
-  stacks of four or more bars (口/日/目/田-like enclosures), with a source-width
-  similarity requirement.  It keeps top/bottom bars from acquiring visibly
-  different final weights through local grey coverage while leaving small or
-  source-dissimilar stacks untouched.
-- Added one-horizontal-side fine-wedge protection for 捺/平捺 tips whose
-  shallow top edge is classified as horizontal (e.g. 袁, 处).  Both sides must
-  be long, the diagonal not near-vertical, and both local inks low; a normal
-  horizontal-bar end with a short vertical cap stays unprotected.
-- Stitch nearly collinear vertical side segments across tiny seams before
-  building horizontal-bar stacks, so overlapping source contours do not turn
-  a 5-bar 黑 stack into separate 3+2 groups (e.g. 3.100 Bold/SemiBold).
-  The standard test suite now has 27 tests.
-- Parallel builds now default each worker to one BLAS/OpenMP thread and halve
-  the worker count when a worker process dies, retrying its unfinished batches
-  and falling back to serial execution if crashes continue.  This prevents
-  high `--jobs` values from exhausting the Windows page file through
-  per-worker OpenBLAS thread buffers, and replaces the old pool wait that
-  could hang a build after a native worker crash.
+- Added stack-detection and isolated-bar tests; the standard test suite now
+  has 20 tests.
 
 ## [0.1.0] — 2026-12-15
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inkslab"
-version = "0.2.0"
+version = "0.3.0"
 description = "Target-width emboldening for static TrueType Ming/Song typefaces with gray control and fine-terminal preservation"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -47,6 +47,10 @@ docs = [
 
 [project.scripts]
 inkslab = "inkslab.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/RiyipuSipino/InkSlab"
+Repository = "https://github.com/RiyipuSipino/InkSlab"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

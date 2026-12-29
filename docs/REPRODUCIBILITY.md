@@ -20,6 +20,13 @@ The reported runs used:
 The build itself is deterministic for a fixed input and package version.  The
 report timings are indicative, not part of the method.
 
+The reported numbers below come from InkSlab 0.2.0.  InkSlab 0.3.0 adds the
+glyph and build fixes listed in `CHANGELOG.md` (slanted flat caps,
+horizontal-bar consistency, 捺 wedge protection, vertical seam stitching and
+worker scheduling), so re-running the benchmark with 0.3.0 may change glyph
+shapes relative to the 0.2.0 reports even though the procedure and defaults
+are unchanged.
+
 ## Source fonts
 
 ### Noto Serif SC (open validation)

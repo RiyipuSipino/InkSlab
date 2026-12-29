@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "InkSlab: target-width emboldening for static TrueType Ming/Song typefaces"
-version: "0.2.0"
-date-released: "2026-12-15"
+version: "0.3.0"
+date-released: "2026-12-30"
 authors:
   - family-names: "Liu"
     given-names: "Shixuan"
